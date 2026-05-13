@@ -49,25 +49,24 @@ impl AFD {
     }
 
     pub fn accepts(&self, input: &str) -> bool {
-        let mut last_state = &self.initial_state;
         let mut current_state = &self.initial_state;
 
         for symbol in input.chars() {
-            let mut found_transition = false;
-            for (from_state, transition_symbol, to_state) in &self.transitions {
-                if from_state == current_state && *transition_symbol == symbol {
-                    last_state = current_state;
-                    current_state = to_state;
-                    found_transition = true;
-                    break;
-                }
-            }
-            if !found_transition {
-                return false; // No valid transition found
+            let transition = self
+                .transitions
+                .iter()
+                .find(|(from_state, transition_symbol, _)| {
+                    from_state == current_state && *transition_symbol == symbol
+                });
+
+            if let Some((_, _, to_state)) = transition {
+                current_state = to_state;
+            } else {
+                return false;
             }
         }
 
-        self.final_states.contains(last_state)
+        self.final_states.contains(current_state)
     }
 }
 
@@ -85,14 +84,54 @@ mod tests {
                 ("q1".into(), 'b', "q0".into()),
             ],
             "q0".into(),
-            vec!["q1".into()],
+            vec!["q0".into()],
         )
-        .unwrap();
+        .expect("Invalid AFD");
 
         assert!(afd.accepts("ab"));
         assert!(afd.accepts("abab"));
         assert!(!afd.accepts("a"));
         assert!(!afd.accepts("b"));
         assert!(!afd.accepts("aba"));
+    }
+
+    #[test]
+    fn test_accepts2() {
+        let states = vec!["q0".into(), "q1".into(), "q2".into()];
+        let alphabet = vec!['a', 'b'];
+        let transitions = vec![
+            ("q0".into(), 'a', "q1".into()),
+            ("q0".into(), 'b', "q2".into()),
+            ("q1".into(), 'a', "q1".into()),
+            ("q2".into(), 'b', "q2".into()),
+        ];
+        let initial_state = "q0".into();
+        let final_states = vec!["q1".into(), "q2".into()];
+
+        let afd = AFD::new(states, alphabet, transitions, initial_state, final_states)
+            .expect("Invalid AFD");
+
+        assert!(afd.accepts("a"));
+        assert!(afd.accepts("aaaaaa"));
+        assert!(afd.accepts("b"));
+        assert!(afd.accepts("bbbbbb"));
+        assert!(!afd.accepts("ab"));
+    }
+
+    #[test]
+    fn test_accepts_empty_string() {
+        let afd = AFD::new(
+            vec!["q0".into(), "q1".into()],
+            vec!['a', 'b'],
+            vec![
+                ("q0".into(), 'a', "q1".into()),
+                ("q1".into(), 'b', "q0".into()),
+            ],
+            "q0".into(),
+            vec!["q1".into()],
+        )
+        .expect("Invalid AFD");
+
+        assert!(!afd.accepts(""));
     }
 }
