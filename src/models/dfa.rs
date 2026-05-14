@@ -1,4 +1,6 @@
-pub struct AFD {
+use crate::models::nfa::NFA;
+
+pub struct DFA {
     states: Vec<String>,
     alphabet: Vec<char>,
     transitions: Vec<(String, char, String)>,
@@ -6,14 +8,14 @@ pub struct AFD {
     final_states: Vec<String>,
 }
 
-impl AFD {
+impl DFA {
     pub fn new(
         states: Vec<String>,
         alphabet: Vec<char>,
         transitions: Vec<(String, char, String)>,
         initial_state: String,
         final_states: Vec<String>,
-    ) -> Result<AFD, &'static str> {
+    ) -> Result<DFA, &'static str> {
         // Check that the initial state is in the set of states
         if !states.contains(&initial_state) {
             return Err("Initial state must be one of the states");
@@ -39,7 +41,7 @@ impl AFD {
             }
         }
 
-        Ok(AFD {
+        Ok(DFA {
             states,
             alphabet,
             transitions,
@@ -70,13 +72,19 @@ impl AFD {
     }
 }
 
+impl From<&NFA> for DFA {
+    fn from(value: &NFA) -> Self {
+        todo!()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn test_accepts() {
-        let afd = AFD::new(
+        let afd = DFA::new(
             vec!["q0".into(), "q1".into()],
             vec!['a', 'b'],
             vec![
@@ -108,7 +116,7 @@ mod tests {
         let initial_state = "q0".into();
         let final_states = vec!["q1".into(), "q2".into()];
 
-        let afd = AFD::new(states, alphabet, transitions, initial_state, final_states)
+        let afd = DFA::new(states, alphabet, transitions, initial_state, final_states)
             .expect("Invalid AFD");
 
         assert!(afd.accepts("a"));
@@ -120,7 +128,7 @@ mod tests {
 
     #[test]
     fn test_accepts_empty_string() {
-        let afd = AFD::new(
+        let afd = DFA::new(
             vec!["q0".into(), "q1".into()],
             vec!['a', 'b'],
             vec![

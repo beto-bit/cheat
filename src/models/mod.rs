@@ -1,2 +1,2 @@
-pub mod afd;
-pub mod afn;
+pub mod dfa;
+pub mod nfa;
