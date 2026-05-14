@@ -156,6 +156,25 @@ impl NFA {
         closure.sort();
         closure
     }
+
+    pub fn move_on_symbol(&self, states: &[String], symbol: char) -> Vec<String> {
+        let mut result = Vec::new();
+
+        for state in states {
+            for (from_state, transition_symbol, to_states) in &self.transitions {
+                if from_state == state && *transition_symbol == symbol {
+                    for to_state in to_states {
+                        if !result.contains(to_state) {
+                            result.push(to_state.clone());
+                        }
+                    }
+                }
+            }
+        }
+
+        result.sort();
+        result
+    }
 }
 
 #[cfg(test)]
@@ -215,5 +234,17 @@ mod tests {
             nfa.epsilon_closure(&["q5".into()]),
             ["q1", "q2", "q4", "q5", "q6", "q7"]
         );
+    }
+
+    #[test]
+    fn test_move_on_symbol() {
+        let nfa = get_test_nfa();
+
+        let t0 = nfa.epsilon_closure(&["q0".into()]);
+        let m0 = nfa.move_on_symbol(&t0, 'a');
+        assert_eq!(m0, ["q3", "q8"]);
+
+        let m1 = nfa.move_on_symbol(&t0, 'b');
+        assert_eq!(m1, ["q5"]);
     }
 }
