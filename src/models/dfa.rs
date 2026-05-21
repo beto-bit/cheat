@@ -1,5 +1,4 @@
-use crate::models::nfa::NFA;
-
+#[derive(Debug, Clone)]
 pub struct DFA {
     states: Vec<String>,
     alphabet: Vec<char>,
@@ -69,12 +68,6 @@ impl DFA {
         }
 
         self.final_states.contains(current_state)
-    }
-}
-
-impl From<&NFA> for DFA {
-    fn from(nfa: &NFA) -> Self {
-        todo!()
     }
 }
 

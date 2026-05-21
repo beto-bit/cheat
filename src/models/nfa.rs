@@ -1,3 +1,10 @@
+use std::collections::HashMap;
+
+use log::debug;
+
+use crate::models::dfa::DFA;
+use crate::utils::calculate_hash;
+
 #[derive(Debug, Clone)]
 pub struct NFA {
     states: Vec<String>,
@@ -188,6 +195,103 @@ impl NFA {
     }
 }
 
+impl From<NFA> for DFA {
+    fn from(nfa: NFA) -> Self {
+        let initial_subset = nfa.epsilon_closure(std::slice::from_ref(&nfa.initial_state));
+
+        // Names to state labels
+        let mut state_dictionary = HashMap::new();
+        state_dictionary.insert(calculate_hash(&initial_subset), "S0".to_string());
+
+        let mut final_states = vec![];
+
+        // Check if initial state is also a final state
+        if initial_subset
+            .iter()
+            .any(|st| nfa.final_states.contains(st))
+        {
+            final_states.push("S0".to_string());
+        }
+
+        let mut subsets = vec![(initial_subset, false)];
+        let mut transitions = vec![];
+
+        while subsets.iter().any(|(_, mark)| !mark) {
+            // Find first unmarked subset
+            let (idx, subset) = subsets
+                .iter()
+                .enumerate()
+                .find(|(_, (_, mark))| !mark)
+                .map(|(idx, (val, _))| (idx, val.clone()))
+                .unwrap();
+
+            // Mark it
+            subsets[idx].1 = true;
+
+            for sym in &nfa.alphabet {
+                let new_subset = nfa.d_transitions(&subset, *sym);
+
+                // Ignore empty states
+                if new_subset.is_empty() {
+                    continue;
+                }
+
+                // Create labels to avoid reference issues later
+                let start_state = state_dictionary
+                    .get(&calculate_hash(&subset))
+                    .expect("This shouldn't be possible")
+                    .clone();
+
+                let label = format!("S{}", state_dictionary.len());
+                let end_state = state_dictionary
+                    .entry(calculate_hash(&new_subset))
+                    .or_insert(label)
+                    .clone();
+
+                // Check for final states
+                if new_subset.iter().any(|st| nfa.final_states.contains(st)) {
+                    final_states.push(end_state.clone());
+                }
+
+                // Is not contained
+                if !subsets
+                    .iter()
+                    .map(|(sub, _)| sub)
+                    .any(|sub| sub == &new_subset)
+                {
+                    subsets.push((new_subset, false));
+                }
+
+                transitions.push((start_state, *sym, end_state));
+            }
+        }
+
+        // New Transitions vs. Subsets
+        for (subset, _) in subsets {
+            let tran = state_dictionary
+                .get(&calculate_hash(&subset))
+                .expect("Subset not found");
+            debug!("{:4} := {:?}", tran, subset);
+        }
+
+        // Transitions debug
+        for (start, sym, end) in &transitions {
+            debug!("{} -> {} -> {}", start, sym, end);
+        }
+
+        let alphabet = nfa.alphabet;
+
+        DFA::new(
+            state_dictionary.into_values().collect(),
+            alphabet,
+            transitions,
+            "S0".to_string(),
+            final_states,
+        )
+        .expect("Somehow, this failed")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -276,5 +380,17 @@ mod tests {
 
         let d1 = nfa.d_transitions(&cl0, 'b');
         assert_eq!(d1, ["q1", "q2", "q4", "q5", "q6", "q7"]);
+    }
+
+    #[test]
+    fn test_nfa_to_dfa() {
+        let dfa: DFA = get_test_nfa().into();
+
+        assert!(dfa.accepts("abb"));
+        assert!(dfa.accepts("bbbbbbbabb"));
+        assert!(dfa.accepts("aaaaaababb"));
+        assert!(dfa.accepts("bbaaaaaabaaaaabb"));
+        assert!(dfa.accepts("bababbabb"));
+        assert!(!dfa.accepts(""));
     }
 }
