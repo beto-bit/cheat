@@ -8,6 +8,9 @@ pub struct DFA {
 }
 
 impl DFA {
+    /// # Errors
+    ///
+    /// Will return `Err` if there is a malformation of states, alphabet or transitions.
     pub fn new(
         states: Vec<String>,
         alphabet: Vec<char>,
@@ -49,6 +52,7 @@ impl DFA {
         })
     }
 
+    #[must_use]
     pub fn accepts(&self, input: &str) -> bool {
         let mut current_state = &self.initial_state;
 

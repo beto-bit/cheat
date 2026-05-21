@@ -94,6 +94,9 @@ macro_rules! nfa {
 }
 
 impl NFA {
+    /// # Errors
+    ///
+    /// Will return `Err` if there is a malformation of states, alphabet or transitions.
     pub fn new(
         states: Vec<String>,
         alphabet: Vec<char>,
@@ -137,6 +140,7 @@ impl NFA {
         })
     }
 
+    #[must_use]
     pub fn accepts(&self, input: &str) -> bool {
         let initial_state = self.initial_state.clone();
         let states = input
@@ -149,6 +153,7 @@ impl NFA {
         self.final_states.iter().any(|sym| states.contains(sym))
     }
 
+    #[must_use]
     pub fn epsilon_closure(&self, states: &[String]) -> Vec<String> {
         let mut closure = states.to_vec();
         let mut stack = states.to_vec();
@@ -170,6 +175,7 @@ impl NFA {
         closure
     }
 
+    #[must_use]
     pub fn move_on_symbol(&self, states: &[String], symbol: char) -> Vec<String> {
         let mut result = Vec::new();
 
@@ -189,6 +195,7 @@ impl NFA {
         result
     }
 
+    #[must_use]
     pub fn d_transitions(&self, states: &[String], symbol: char) -> Vec<String> {
         let move_result = self.move_on_symbol(states, symbol);
         self.epsilon_closure(&move_result)
@@ -271,12 +278,12 @@ impl From<NFA> for DFA {
             let tran = state_dictionary
                 .get(&calculate_hash(&subset))
                 .expect("Subset not found");
-            debug!("{:4} := {:?}", tran, subset);
+            debug!("{tran:4} := {subset:?}");
         }
 
         // Transitions debug
         for (start, sym, end) in &transitions {
-            debug!("{} -> {} -> {}", start, sym, end);
+            debug!("{start} -> {sym} -> {end}");
         }
 
         let alphabet = nfa.alphabet;
