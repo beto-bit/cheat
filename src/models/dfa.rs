@@ -73,7 +73,7 @@ impl DFA {
 }
 
 impl From<&NFA> for DFA {
-    fn from(value: &NFA) -> Self {
+    fn from(nfa: &NFA) -> Self {
         todo!()
     }
 }

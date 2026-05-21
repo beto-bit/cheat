@@ -1,5 +1,3 @@
-use crate::models::dfa::DFA;
-
 #[derive(Debug, Clone)]
 pub struct NFA {
     states: Vec<String>,
@@ -133,7 +131,20 @@ impl NFA {
     }
 
     pub fn accepts(&self, input: &str) -> bool {
-        DFA::from(self).accepts(input)
+        let initial_state = self.initial_state.clone();
+
+        // Empty string special case
+        if input.len() == 0 {
+            self.final_states.contains(&initial_state)
+        } else {
+            let states = input
+                .chars()
+                .fold(self.epsilon_closure(&[initial_state]), |states, sym| {
+                    self.d_transitions(&states, sym)
+                });
+
+            self.final_states.iter().any(|sym| states.contains(sym))
+        }
     }
 
     pub fn epsilon_closure(&self, states: &[String]) -> Vec<String> {
@@ -175,6 +186,11 @@ impl NFA {
         result.sort();
         result
     }
+
+    pub fn d_transitions(&self, states: &[String], symbol: char) -> Vec<String> {
+        let move_result = self.move_on_symbol(states, symbol);
+        self.epsilon_closure(&move_result)
+    }
 }
 
 #[cfg(test)]
@@ -213,7 +229,13 @@ mod tests {
 
     #[test]
     fn test_accepts() {
-        let _nfa = get_test_nfa();
+        let nfa = get_test_nfa();
+
+        assert!(nfa.accepts("bbbbbbbabb"));
+        assert!(nfa.accepts("aaaaaababb"));
+        assert!(nfa.accepts("bbaaaaaabaaaaabb"));
+        assert!(nfa.accepts("bababbabb"));
+        assert!(!nfa.accepts(""));
     }
 
     #[test]
@@ -246,5 +268,17 @@ mod tests {
 
         let m1 = nfa.move_on_symbol(&t0, 'b');
         assert_eq!(m1, ["q5"]);
+    }
+
+    #[test]
+    fn test_d_transitions() {
+        let nfa = get_test_nfa();
+
+        let cl0 = nfa.epsilon_closure(&["q0".into()]);
+        let d0 = nfa.d_transitions(&cl0, 'a');
+        assert_eq!(d0, ["q1", "q2", "q3", "q4", "q6", "q7", "q8"]);
+
+        let d1 = nfa.d_transitions(&cl0, 'b');
+        assert_eq!(d1, ["q1", "q2", "q4", "q5", "q6", "q7"]);
     }
 }
