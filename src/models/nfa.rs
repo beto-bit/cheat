@@ -132,19 +132,14 @@ impl NFA {
 
     pub fn accepts(&self, input: &str) -> bool {
         let initial_state = self.initial_state.clone();
+        let states = input
+            .chars()
+            .fold(self.epsilon_closure(&[initial_state]), |states, sym| {
+                self.d_transitions(&states, sym)
+            });
 
-        // Empty string special case
-        if input.len() == 0 {
-            self.final_states.contains(&initial_state)
-        } else {
-            let states = input
-                .chars()
-                .fold(self.epsilon_closure(&[initial_state]), |states, sym| {
-                    self.d_transitions(&states, sym)
-                });
-
-            self.final_states.iter().any(|sym| states.contains(sym))
-        }
+        // S ∩ F != Ø
+        self.final_states.iter().any(|sym| states.contains(sym))
     }
 
     pub fn epsilon_closure(&self, states: &[String]) -> Vec<String> {
@@ -231,6 +226,7 @@ mod tests {
     fn test_accepts() {
         let nfa = get_test_nfa();
 
+        assert!(nfa.accepts("abb"));
         assert!(nfa.accepts("bbbbbbbabb"));
         assert!(nfa.accepts("aaaaaababb"));
         assert!(nfa.accepts("bbaaaaaabaaaaabb"));
