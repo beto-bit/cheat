@@ -1,7 +1,9 @@
 use std::collections::HashMap;
 
 use log::debug;
+use petgraph::Graph;
 
+use crate::graph::AutomataGraph;
 use crate::models::dfa::DFA;
 use crate::utils::calculate_hash;
 
@@ -296,6 +298,26 @@ impl From<NFA> for DFA {
             final_states,
         )
         .expect("Somehow, this failed")
+    }
+}
+
+impl From<NFA> for AutomataGraph {
+    fn from(nfa: NFA) -> Self {
+        let mut graph = Graph::new();
+
+        let map: HashMap<_, _> = nfa
+            .states
+            .into_iter()
+            .map(|st| (st.clone(), graph.add_node(st)))
+            .collect();
+
+        for (start, sym, ends) in nfa.transitions {
+            for end in ends {
+                graph.add_edge(*map.get(&start).unwrap(), *map.get(&end).unwrap(), sym);
+            }
+        }
+
+        graph
     }
 }
 
