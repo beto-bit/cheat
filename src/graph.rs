@@ -11,7 +11,6 @@ where
     P: AsRef<Path>,
 {
     let graph = automata.into();
-    let _path = path.as_ref();
 
     let binding = &|_, (_, weight)| {
         // Re-create the label from the node's String weight
@@ -46,11 +45,11 @@ where
     );
 
     // Write the DOT file to the specified path
-    if let Err(e) = std::fs::write(_path, format!("{}", dot)) {
-        eprintln!("Warning: Could not write DOT file to {:?}: {}", _path, e);
+    if let Err(e) = std::fs::write(path.as_ref(), format!("{dot}")) {
+        eprintln!("Warning: Could not write DOT file to {}: {}", path.as_ref().display(), e);
     }
 
     // Using {} instead of {:?} is highly recommended for `Dot`
     // because it prints the actual formatted Graphviz string.
-    println!("{}", dot);
+    println!("{dot}");
 }
