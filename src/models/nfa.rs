@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::path::Path;
 
 use log::debug;
 use petgraph::Graph;
@@ -143,6 +144,16 @@ impl NFA {
     }
 
     #[must_use]
+    pub fn initial_state(&self) -> &str {
+        &self.initial_state
+    }
+
+    #[must_use]
+    pub fn final_states(&self) -> &[String] {
+        &self.final_states
+    }
+
+    #[must_use]
     pub fn accepts(&self, input: &str) -> bool {
         let initial_state = self.initial_state.clone();
         let states = input
@@ -201,6 +212,10 @@ impl NFA {
     pub fn d_transitions(&self, states: &[String], symbol: char) -> Vec<String> {
         let move_result = self.move_on_symbol(states, symbol);
         self.epsilon_closure(&move_result)
+    }
+
+    pub fn generate_graph(&self, path: impl AsRef<Path>) {
+        crate::graph::generate_graph(self.clone(), &self.initial_state, &self.final_states, path);
     }
 }
 

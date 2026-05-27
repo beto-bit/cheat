@@ -1,5 +1,6 @@
 use cheatcmp::{
-    graph::generate_graph, models::{dfa::DFA, nfa::NFA}, nfa
+    models::{dfa::DFA, nfa::NFA},
+    nfa,
 };
 
 fn main() {
@@ -33,5 +34,6 @@ fn main() {
         q9 => 'b' => q10,
     };
 
-    generate_graph(nfa, "");
+    let dfa: DFA = nfa.into();
+    dfa.generate_graph("tmp/dfa.dot");
 }

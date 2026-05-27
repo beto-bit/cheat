@@ -1,3 +1,9 @@
+use std::{collections::HashMap, path::Path};
+
+use petgraph::Graph;
+
+use crate::graph::AutomataGraph;
+
 #[derive(Debug, Clone)]
 pub struct DFA {
     states: Vec<String>,
@@ -72,6 +78,28 @@ impl DFA {
         }
 
         self.final_states.contains(current_state)
+    }
+
+    pub fn generate_graph(&self, path: impl AsRef<Path>) {
+        crate::graph::generate_graph(self.clone(), &self.initial_state, &self.final_states, path);
+    }
+}
+
+impl From<DFA> for AutomataGraph {
+    fn from(dfa: DFA) -> Self {
+        let mut graph = Graph::new();
+
+        let map: HashMap<_, _> = dfa
+            .states
+            .into_iter()
+            .map(|st| (st.clone(), graph.add_node(st)))
+            .collect();
+
+        for (start, sym, end) in dfa.transitions {
+            graph.add_edge(*map.get(&start).unwrap(), *map.get(&end).unwrap(), sym);
+        }
+
+        graph
     }
 }
 
